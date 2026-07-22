@@ -8,9 +8,14 @@ Program ini mengintegrasikan VLM dengan Python via OpenAI API standard, mengeval
 
 ## 📂 Struktur Repository
 
+Repository ini sudah dilengkapi dengan dataset `test` dan label *ground truth*, sehingga pengguna lain dapat langsung menguji program setelah mengkloning repository:
+
 ```text
 VLM-OCR-Indonesia-Plate-Numbers/
 ├── ocr_plat.py              # Script utama VLM OCR & Evaluasi CER
+├── test/                    # Folder dataset test (197 gambar plat nomor .jpg)
+├── labels/
+│   └── test/                # Folder label YOLO ground truth (197 file .txt)
 ├── classes.names            # Pemetaan indeks kelas YOLO ke karakter (0-9, A-Z)
 ├── requirements.txt         # Pustaka/dependensi Python
 ├── hasil_prediksi_plat.csv  # Laporan hasil output evaluasi (CSV)
@@ -22,14 +27,14 @@ VLM-OCR-Indonesia-Plate-Numbers/
 ## 📋 Prasyarat & Instalasi
 
 ### 1. Clone Repository & Install Dependensi
-Buka terminal pada perangkat Anda dan jalankan:
+Buka terminal pada perangkat Anda dan jalankan perintah berikut:
 
 ```bash
 # Clone repository
 git clone https://github.com/shidiqeka/VLM-OCR-Indonesia-Plate-Numbers.git
 cd VLM-OCR-Indonesia-Plate-Numbers
 
-# Install dependensi yang dibutuhkan
+# Install dependensi Python
 pip install -r requirements.txt
 ```
 
@@ -41,7 +46,7 @@ pip install -r requirements.txt
 
 ### Opsi A: Menjalankan LM Studio di Device yang Sama (Localhost)
 1. Unduh dan buka **LM Studio**.
-2. Cari dan muat model multimodal/VLM (contoh: `qwen2-vl`, `llava`, atau model VLM lainnya).
+2. Cari dan muat model multimodal/VLM (contoh: `qwen2-vl`, `llava`, `bakllava`, dsb.).
 3. Buka tab **Local Server** (ikon `<->` di sisi kiri).
 4. Pastikan port diset ke `1234`.
 5. Klik **Start Server**.
@@ -60,28 +65,29 @@ Jika LM Studio berjalan pada komputer/GPU server lain di jaringan lokal:
 
 ## 🚀 Petunjuk Eksekusi Program
 
-Jalankan script `ocr_plat.py` sesuai mode yang Anda butuhkan:
+Setelah repository dikloning dan dependensi terinstall, jalankan `ocr_plat.py` sesuai mode berikut:
 
-### 1. Mode Localhost (LM Studio pada Device yang Sama)
+### 1. Mode Mock / Simulasi (Tanpa Perlunya GPU / Server LM Studio)
+Mode ini sangat cocok bagi pengguna lain yang ingin menguji logika evaluasi CER dan alur program secara cepat tanpa harus menyiapkan server LM Studio:
+
+```bash
+# Uji coba simulasi cepat untuk 10 gambar pertama
+python3 ocr_plat.py --mock --limit 10
+
+# Uji coba simulasi untuk seluruh 197 gambar dataset
+python3 ocr_plat.py --mock
+```
+
+### 2. Mode Localhost (LM Studio pada Device yang Sama)
 ```bash
 python3 ocr_plat.py
 ```
 
-### 2. Mode Remote (LM Studio pada Device Lain)
+### 3. Mode Remote (LM Studio pada Device Lain)
 ```bash
 python3 ocr_plat.py --host 192.168.1.100 --port 1234
 ```
-*(Ganti `192.168.1.100` dan `1234` sesuai IP dan Port device remote Anda).*
-
-### 3. Mode Mock / Simulasi (Tanpa Server LM Studio)
-Gunakan mode ini untuk menguji logika program dan evaluasi CER secara cepat tanpa memerlukan GPU / server LM Studio yang aktif:
-```bash
-# Pengujian simulasi untuk 10 gambar pertama
-python3 ocr_plat.py --mock --limit 10
-
-# Pengujian simulasi untuk seluruh gambar dataset
-python3 ocr_plat.py --mock
-```
+*(Ganti `192.168.1.100` dan `1234` sesuai IP dan Port server remote Anda).*
 
 ---
 
@@ -92,16 +98,16 @@ python3 ocr_plat.py --mock
 | `--host` | `localhost` | IP address atau hostname server LM Studio |
 | `--port` | `1234` | Port API LM Studio |
 | `--model` | `local-model` | Nama model yang di-load di LM Studio |
-| `--dataset_dir` | Otomatis | Folder gambar dataset (mengandung file `.jpg` / `.png`) |
-| `--labels_dir` | Otomatis | Folder label YOLO (mengandung file `.txt`) |
+| `--dataset_dir` | `./test` | Folder gambar dataset (mengandung file `.jpg` / `.png`) |
+| `--labels_dir` | `./labels/test` | Folder label YOLO (mengandung file `.txt`) |
 | `--classes_file` | `classes.names` | Path ke file pemetaan karakter YOLO |
 | `--output` | `hasil_prediksi_plat.csv` | File output CSV laporan evaluasi |
-| `--limit` | `None` | Membatasi jumlah gambar yang diproses |
+| `--limit` | `None` | Membatasi jumlah gambar yang diproses (contoh: `--limit 5`) |
 | `--mock` | `False` | Mengaktifkan mode simulasi VLM tanpa server LM Studio |
 
-*Contoh penggunaan kustom folder dataset:*
+*Jika Anda ingin menggunakan folder dataset sendiri di luar repository:*
 ```bash
-python3 ocr_plat.py --dataset_dir /path/to/images --labels_dir /path/to/labels --mock
+python3 ocr_plat.py --dataset_dir /path/to/custom_images --labels_dir /path/to/custom_labels --mock
 ```
 
 ---

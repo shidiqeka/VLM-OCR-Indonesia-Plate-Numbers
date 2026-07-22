@@ -1,95 +1,132 @@
-# Indonesian License Plate Recognition OCR using VLM (LM Studio)
+# 🚗 Indonesian License Plate Recognition OCR using VLM (LM Studio)
 
-Proyek ini adalah implementasi program Python untuk melakukan Optical Character Recognition (OCR) pada plat nomor kendaraan Indonesia dari dataset menggunakan **Visual Language Model (VLM)** yang dijalankan via **LM Studio**.
+Proyek ini adalah implementasi program Python untuk melakukan **Optical Character Recognition (OCR)** pada plat nomor kendaraan Indonesia dari dataset menggunakan **Visual Language Model (VLM)** yang dijalankan secara lokal/remote via **LM Studio**.
 
-Program ini mengintegrasikan VLM dengan Python, mengevaluasi akurasi menggunakan metrik **Character Error Rate (CER)**, serta menghasilkan file laporan CSV yang berisi perbandingan antara *ground truth* (yang diekstrak secara otomatis dari label koordinat YOLO) dan hasil *prediction* model.
+Program ini mengintegrasikan VLM dengan Python via OpenAI API standard, mengevaluasi akurasi menggunakan metrik **Character Error Rate (CER)**, serta menghasilkan file laporan CSV yang berisi perbandingan antara *ground truth* (yang diekstrak secara otomatis dari label koordinat YOLO) dan hasil *prediction* model.
 
 ---
 
-## 📋 Prasyarat Sistem
+## 📂 Struktur Repository
 
-Sebelum menjalankan program, pastikan Anda telah menginstal pustaka Python yang diperlukan:
-
-```bash
-pip install openai jiwer
+```text
+VLM-OCR-Indonesia-Plate-Numbers/
+├── ocr_plat.py              # Script utama VLM OCR & Evaluasi CER
+├── classes.names            # Pemetaan indeks kelas YOLO ke karakter (0-9, A-Z)
+├── requirements.txt         # Pustaka/dependensi Python
+├── hasil_prediksi_plat.csv  # Laporan hasil output evaluasi (CSV)
+└── README.md                # Dokumentasi & petunjuk penggunaan
 ```
 
 ---
 
-## 🛠️ Konfigurasi LM Studio pada Perangkat Berbeda (Remote Device)
+## 📋 Prasyarat & Instalasi
 
-Jika Anda menjalankan LM Studio di perangkat berbeda (misalnya komputer/PC lain dengan spesifikasi GPU lebih tinggi) dan ingin menghubungkannya dengan script Python di laptop Anda, ikuti langkah-langkah berikut:
+### 1. Clone Repository & Install Dependensi
+Buka terminal pada perangkat Anda dan jalankan:
 
-### Langkah 1: Aktifkan Server LM Studio di Device Remote
-1. Buka **LM Studio** pada device remote.
-2. Unduh dan muat model multimodal (misalnya `llava`, `bakllava`, atau model VLM lainnya).
-3. Pindah ke tab **Local Server** (ikon bertanda `<->` di sisi kiri).
-4. Di panel pengaturan sebelah kanan, cari bagian **Network Binding** / **Listen Address**.
-5. Ubah nilainya dari `127.0.0.1` (localhost) menjadi `0.0.0.0`. Ini sangat penting agar server LM Studio dapat mendengarkan request dari perangkat lain di jaringan lokal yang sama.
-6. Klik **Start Server**.
+```bash
+# Clone repository
+git clone https://github.com/shidiqeka/VLM-OCR-Indonesia-Plate-Numbers.git
+cd VLM-OCR-Indonesia-Plate-Numbers
 
-### Langkah 2: Dapatkan IP Address Device Remote
-Temukan IP address lokal dari device remote tersebut:
-- **Windows**: Buka Command Prompt (`cmd`) dan ketik `ipconfig`. Cari IPv4 Address pada adapter aktif Anda (misalnya `192.168.1.100`).
-- **Linux/macOS**: Buka terminal dan ketik `ip a` atau `ifconfig`. Cari IP lokal Anda.
+# Install dependensi yang dibutuhkan
+pip install -r requirements.txt
+```
+
+*(Dependensi utama: `openai`, `jiwer`, `opencv-python`)*
+
+---
+
+## 🛠️ Konfigurasi LM Studio
+
+### Opsi A: Menjalankan LM Studio di Device yang Sama (Localhost)
+1. Unduh dan buka **LM Studio**.
+2. Cari dan muat model multimodal/VLM (contoh: `qwen2-vl`, `llava`, atau model VLM lainnya).
+3. Buka tab **Local Server** (ikon `<->` di sisi kiri).
+4. Pastikan port diset ke `1234`.
+5. Klik **Start Server**.
+
+### Opsi B: Menjalankan LM Studio di Device Berbeda (Remote Computer / GPU Server)
+Jika LM Studio berjalan pada komputer/GPU server lain di jaringan lokal:
+1. Buka **LM Studio** pada device remote dan muat model VLM.
+2. Pada tab **Local Server**, aktifkan server.
+3. Jika server terkunci di localhost (`127.0.0.1`), Anda dapat menggunakan `socat` di Linux remote untuk port-forwarding ke jaringan luar:
+   ```bash
+   socat TCP-LISTEN:12345,fork,reuseaddr TCP:127.0.0.1:1234
+   ```
+4. Catat IP Address komputer remote tersebut (contoh: `192.168.1.100` atau `172.20.10.2`).
 
 ---
 
 ## 🚀 Petunjuk Eksekusi Program
 
-Masuk ke folder proyek, lalu jalankan perintah di bawah ini melalui terminal:
+Jalankan script `ocr_plat.py` sesuai mode yang Anda butuhkan:
 
-### 1. Eksekusi Menggunakan LM Studio pada Device Berbeda (Remote)
-Jalankan program dengan menyertakan argumen `--host` yang berisi IP address device remote Anda:
-
+### 1. Mode Localhost (LM Studio pada Device yang Sama)
 ```bash
-python3 images/ocr_plat.py --host 192.168.1.100
-```
-*(Ganti `192.168.1.100` dengan IP address device remote Anda).*
-
-Jika port LM Studio diubah dari port bawaan `1234`, Anda bisa menyertakan argumen `--port`:
-```bash
-python3 images/ocr_plat.py --host 192.168.1.100 --port 1234
+python3 ocr_plat.py
 ```
 
-### 2. Eksekusi Uji Coba Cepat (Mock/Simulasi Mode)
-Jika server LM Studio belum siap atau Anda ingin melakukan pengujian logika program terlebih dahulu tanpa memanggil model VLM asli, gunakan flag `--mock`. Mode ini akan mensimulasikan OCR dan menambahkan sedikit error acak secara realistis untuk menguji fungsi evaluasi CER:
-
+### 2. Mode Remote (LM Studio pada Device Lain)
 ```bash
-# Uji coba simulasi untuk seluruh gambar (197 gambar)
-python3 images/ocr_plat.py --mock
-
-# Uji coba simulasi dibatasi hanya untuk 10 gambar pertama
-python3 images/ocr_plat.py --mock --limit 10
+python3 ocr_plat.py --host 192.168.1.100 --port 1234
 ```
+*(Ganti `192.168.1.100` dan `1234` sesuai IP dan Port device remote Anda).*
 
-### 3. Eksekusi Menggunakan LM Studio pada Device yang Sama (Localhost)
-Jika sewaktu-waktu Anda menjalankan LM Studio di device yang sama:
+### 3. Mode Mock / Simulasi (Tanpa Server LM Studio)
+Gunakan mode ini untuk menguji logika program dan evaluasi CER secara cepat tanpa memerlukan GPU / server LM Studio yang aktif:
 ```bash
-python3 images/ocr_plat.py
+# Pengujian simulasi untuk 10 gambar pertama
+python3 ocr_plat.py --mock --limit 10
+
+# Pengujian simulasi untuk seluruh gambar dataset
+python3 ocr_plat.py --mock
 ```
 
 ---
 
-## 📊 Hasil Output dan Metrik Evaluasi
+## ⚙️ Opsi & Parameter Command Line (CLI)
 
-### 1. File CSV Laporan (`hasil_prediksi_plat.csv`)
-Program akan menyimpan hasil prediksi dalam format CSV dengan kolom:
+| Argumen | Default | Deskripsi |
+| :--- | :--- | :--- |
+| `--host` | `localhost` | IP address atau hostname server LM Studio |
+| `--port` | `1234` | Port API LM Studio |
+| `--model` | `local-model` | Nama model yang di-load di LM Studio |
+| `--dataset_dir` | Otomatis | Folder gambar dataset (mengandung file `.jpg` / `.png`) |
+| `--labels_dir` | Otomatis | Folder label YOLO (mengandung file `.txt`) |
+| `--classes_file` | `classes.names` | Path ke file pemetaan karakter YOLO |
+| `--output` | `hasil_prediksi_plat.csv` | File output CSV laporan evaluasi |
+| `--limit` | `None` | Membatasi jumlah gambar yang diproses |
+| `--mock` | `False` | Mengaktifkan mode simulasi VLM tanpa server LM Studio |
+
+*Contoh penggunaan kustom folder dataset:*
+```bash
+python3 ocr_plat.py --dataset_dir /path/to/images --labels_dir /path/to/labels --mock
+```
+
+---
+
+## 📊 Output Laporan & Metrik Evaluasi
+
+### 1. File Laporan CSV (`hasil_prediksi_plat.csv`)
+File output CSV berisi perbaris detail prediksi:
 - `image`: Nama file gambar (contoh: `test001_1.jpg`)
-- `ground_truth`: Karakter plat nomor asli yang disusun dari label YOLO (contoh: `B 9140 BCD`)
-- `prediction`: Hasil OCR VLM yang telah dinormalisasi (contoh: `B 9140 BCD`)
-- `CER_score`: Nilai Character Error Rate untuk gambar tersebut
+- `ground_truth`: Karakter plat nomor asli yang direkonstruksi otomatis dari label YOLO (contoh: `B 9140 BCD`)
+- `prediction`: Hasil OCR VLM setelah proses normalisasi (contoh: `B 9140 BCD`)
+- `CER_score`: Nilai Character Error Rate (0.0000 = Akurasi Sempurna)
 
 ### 2. Perhitungan Character Error Rate (CER)
-Evaluasi menggunakan metrik CER berdasarkan rumus:
+Evaluasi dihitung menggunakan metrik CER:
 
 $$\text{CER} = \frac{S + D + I}{N}$$
 
-Dengan penjelasan:
-- **S** (*Substitution*): Jumlah karakter salah substitusi (misal 'E' terbaca 'S').
-- **D** (*Deletion*): Jumlah karakter yang terhapus/hilang pada hasil prediksi.
-- **I** (*Insertion*): Jumlah karakter tambahan yang tersisipkan pada hasil prediksi.
+- **S** (*Substitution*): Karakter yang salah terprediksi.
+- **D** (*Deletion*): Karakter yang tidak terbaca / terhapus.
+- **I** (*Insertion*): Karakter tambahan yang tersisip.
 - **N**: Jumlah total karakter pada *ground truth*.
 
-### 3. Normalisasi Cerdas
-Untuk menjaga hasil evaluasi tetap adil, script secara otomatis melakukan normalisasi pada teks hasil deteksi VLM. Prediksi dibersihkan dari simbol non-alphanumeric, diubah ke huruf kapital, dan diformat dengan transisi spasi standar plat nomor Indonesia (Pola: `Huruf [Spasi] Angka [Spasi] Huruf`).
+### 3. Normalisasi Teks Otomatis
+Script melakukan normalisasi teks otomatis pada hasil OCR untuk memastikan perbandingan yang adil:
+- Menghapus karakter non-alphanumeric.
+- Mengubah teks menjadi huruf kapital.
+- Memformat spasi standar plat nomor Indonesia (pola `Huruf [Spasi] Angka [Spasi] Huruf`).

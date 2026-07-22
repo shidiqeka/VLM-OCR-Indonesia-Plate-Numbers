@@ -1,0 +1,6 @@
+image,ground_truth,prediction,CER_score
+test001_1.jpg,B 9140 BCD,B 910 BCD,0.1000
+test001_2.jpg,B 2407 UZO,B 2407 UZO,0.0000
+test001_3.jpg,B 2842 PKM,B 2842 PKM,0.0000
+test002_1.jpg,BG 1352 AE,BG 1352 AE,0.0000
+test003_1.jpg,B 2634 UZF,B 264 UZF,0.1000
